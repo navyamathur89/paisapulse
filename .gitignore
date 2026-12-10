@@ -1,0 +1,31 @@
+# Real statements and personal data: never commit
+*.pdf
+*.csv
+*.xlsx
+statements/
+data/raw/
+!tests/fixtures/**/*.redacted.*
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+build/
+.next/
+npm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
