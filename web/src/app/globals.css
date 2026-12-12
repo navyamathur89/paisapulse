@@ -1,0 +1,64 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dotted paper texture (ref 12). */
+@utility paper-dots {
+  background-image: radial-gradient(var(--color-dot) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Primary CTA: ink border + offset shadow that lifts on hover and presses flat (ref 01). */
+@utility cta {
+  border: 2px solid var(--color-ink);
+  box-shadow: var(--shadow-offset);
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+  &:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: var(--shadow-offset-hover);
+  }
+  &:active {
+    transform: translate(3px, 3px);
+    box-shadow: var(--shadow-offset-pressed);
+  }
+}
+
+/* Card hover lift. */
+@utility lift {
+  transition: transform var(--duration-base) var(--ease-out);
+  &:hover {
+    transform: translateY(-3px);
+  }
+}
+
+/* Entrance stagger for a column of children. */
+@utility stagger-in {
+  & > * {
+    animation: var(--animate-rise-in);
+  }
+  & > *:nth-child(2) { animation-delay: calc(var(--stagger-hero) * 1); }
+  & > *:nth-child(3) { animation-delay: calc(var(--stagger-hero) * 2); }
+  & > *:nth-child(4) { animation-delay: calc(var(--stagger-hero) * 3); }
+  & > *:nth-child(5) { animation-delay: calc(var(--stagger-hero) * 4); }
+  & > *:nth-child(6) { animation-delay: calc(var(--stagger-hero) * 5); }
+}

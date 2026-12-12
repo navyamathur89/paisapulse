@@ -1,0 +1,138 @@
+/*
+ * PaisaPulse design tokens: the single source for colour, type, spacing, radius, shadow and
+ * motion. Approved by Navya on 12 Dec 2026 (design canvas: "Design tokens" + "Animation
+ * catalogue"). Components use these through Tailwind utilities only: Tailwind's default
+ * palette, fonts, radii, shadows and easings are switched off below so nothing else can creep in.
+ */
+
+@theme {
+  /* ---------- colour (60 paper / 30 ink / 10 chilli) ---------- */
+  --color-*: initial;
+  --color-paper: #f5f2ec;          /* ground */
+  --color-surface: #ffffff;        /* cards */
+  --color-sunk: #ece7de;           /* tracks, chips, segmented controls */
+  --color-line: #ddd6ca;           /* borders */
+  --color-line-soft: #e8e2d7;      /* row dividers */
+  --color-dot: #d6cfc2;            /* dotted paper texture */
+  --color-ink: #171513;            /* 16.3:1 on paper */
+  --color-ink-2: #4a4540;          /* body copy, 8.5:1 on paper */
+  --color-on-ink: #f5f2ec;         /* text on ink */
+  --color-on-ink-2: #d8d2c8;       /* secondary text on ink, 12.1:1 */
+  --color-chilli: #e0592a;         /* fills; ink text on it is 4.9:1 */
+  --color-chilli-text: #b8431c;    /* orange text on paper, 4.9:1 */
+  --color-chilli-soft: #f2a07e;    /* orange text on ink, 8.8:1 */
+  --color-ok: #1f6b5c;             /* on track text */
+  --color-ok-bar: #2e8a76;
+  --color-warn: #8a5a00;           /* getting close text */
+  --color-warn-bar: #e8b340;
+  --color-over: #b8431c;           /* over budget text */
+  --color-over-bar: #e0592a;
+  --color-over-bar-2: #c24b22;
+  --color-pace: #5546c8;           /* on pace to go over text */
+  --color-pace-bar: #7366e0;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* ---------- type (both families render ₹) ---------- */
+  --font-*: initial;
+  --font-display: var(--font-bricolage), "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-xs: 12px;   --text-xs--line-height: 1.4;
+  --text-sm: 13px;   --text-sm--line-height: 1.4;
+  --text-md: 15px;   --text-md--line-height: 1.5;
+  --text-base: 16px; --text-base--line-height: 1.5;
+  --text-lg: 17px;   --text-lg--line-height: 1.5;
+  --text-xl: 20px;   --text-xl--line-height: 1.3;
+  --text-2xl: 24px;  --text-2xl--line-height: 1.2;
+  --text-3xl: 32px;  --text-3xl--line-height: 1.05;
+  --text-4xl: 40px;  --text-4xl--line-height: 1.05;
+  --text-5xl: 48px;  --text-5xl--line-height: 1.02;
+  --text-6xl: 64px;  --text-6xl--line-height: 1;
+  --text-7xl: 88px;  --text-7xl--line-height: 0.98;
+
+  /* ---------- spacing: 4 px base (p-1 = 4px … p-24 = 96px) ---------- */
+  --spacing: 4px;
+
+  /* ---------- layout widths ---------- */
+  --container-*: initial;
+  --container-page: 1200px;   /* page content */
+  --container-prose: 540px;   /* paragraphs */
+  --container-hero-art: 520px;
+
+  /* ---------- radius ---------- */
+  --radius-*: initial;
+  --radius-sm: 8px;     /* inputs, chips */
+  --radius-md: 14px;    /* buttons */
+  --radius-lg: 20px;    /* cards */
+  --radius-xl: 28px;    /* sheets, hero panels */
+  --radius-pill: 999px;
+
+  /* ---------- elevation ---------- */
+  --shadow-*: initial;
+  --shadow-card: 0 1px 2px rgb(23 21 19 / 0.06), 0 8px 24px rgb(23 21 19 / 0.08);
+  --shadow-pill: 0 1px 2px rgb(23 21 19 / 0.12);
+  --shadow-offset: 3px 3px 0 #171513;       /* primary CTA only (ref 01) */
+  --shadow-offset-hover: 4px 4px 0 #171513;
+  --shadow-offset-pressed: 0 0 0 #171513;
+
+  /* ---------- motion: nothing one-off over 400 ms ---------- */
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);    /* things entering */
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);   /* things moving */
+  --ease-linear: linear;
+
+  --animate-*: initial;
+  --animate-rise-in: pp-rise-in 320ms var(--ease-out) both;          /* entrances, toasts */
+  --animate-fade-in: pp-fade-in 200ms var(--ease-out) both;          /* scrims */
+  --animate-sheet-up: pp-sheet-up 320ms var(--ease-out) both;        /* bottom sheets */
+  --animate-grow-x: pp-grow-x 360ms var(--ease-out) both;            /* category bars */
+  --animate-grow-y: pp-grow-y 360ms var(--ease-out) both;            /* week bars */
+  --animate-draw: pp-draw 380ms var(--ease-out) 300ms both;          /* headline circle */
+  --animate-tick: pp-pop 320ms var(--ease-out) both;                 /* totals tick */
+  --animate-float: pp-float 4.8s ease-in-out infinite;               /* ambient: hero chips */
+  --animate-dot-rise: pp-dot-rise 3.6s ease-out infinite;            /* ambient: dot trail */
+  --animate-spin-slow: pp-spin 18s linear infinite;                  /* ambient: badge */
+  --animate-slide-track: pp-slide-track 1.8s var(--ease-in-out) infinite; /* while parsing */
+}
+
+:root {
+  --duration-fast: 120ms;   /* press, chip toggle */
+  --duration-base: 200ms;   /* hover, month pill slide */
+  --duration-slow: 320ms;   /* screen change, sheet */
+  --duration-count: 360ms;  /* count-ups, bars */
+  --stagger: 30ms;          /* bars */
+  --stagger-hero: 60ms;     /* hero entrance */
+}
+
+@keyframes pp-rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes pp-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pp-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes pp-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pp-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes pp-draw { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+@keyframes pp-pop { 0% { transform: scale(0.6); } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes pp-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@keyframes pp-dot-rise {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(-110px); opacity: 0; }
+}
+@keyframes pp-spin { to { transform: rotate(360deg); } }
+@keyframes pp-slide-track {
+  0% { left: 0; opacity: 0; }
+  12%, 88% { opacity: 1; }
+  100% { left: calc(100% - 28px); opacity: 0; }
+}
+
+/* Reduced motion: no loops, no slides, no count-ups. Everything shows its final state. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
