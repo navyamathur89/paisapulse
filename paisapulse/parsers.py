@@ -129,7 +129,8 @@ PARSERS = {"PhonePe": parse_phonepe_text, "Google Pay": parse_gpay_text}
 
 def pdf_to_text(file_bytes: bytes, password: str | None = None) -> str:
     with pdfplumber.open(io.BytesIO(file_bytes), password=password or None) as pdf:
-        return "\n".join((page.extract_text() or "") for page in pdf.pages)
+        # x_tolerance=1.5 keeps the spaces between words (the default glues "Paid to ZEPTO" into "PaidtoZEPTO").
+        return "\n".join((page.extract_text(x_tolerance=1.5) or "") for page in pdf.pages)
 
 
 def parse_text(text: str) -> tuple[list[dict], str]:
