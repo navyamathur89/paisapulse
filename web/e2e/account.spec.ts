@@ -24,6 +24,9 @@ test("sign in, save, come back, delete", async ({ page, request, browser }) => {
   await page.goto("/account");
   await page.getByRole("button", { name: "Test login (local only)" }).click();
   await expect(page.getByText("Signed in with Google")).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => ((window as unknown as { __ppEvents?: { event: string; props: { is_new_user?: boolean } }[] }).__ppEvents ?? []).find((e) => e.event === "signed_in")?.props.is_new_user))
+    .toBe(true);
 
   // Upload, confirm totals: the statement is saved to the account.
   await page.goto("/upload");
@@ -59,6 +62,8 @@ test("sign in, save, come back, delete", async ({ page, request, browser }) => {
   await page.getByRole("button", { name: "Delete my account and all data" }).click();
   await page.getByRole("button", { name: "Yes, delete it all" }).click();
   await expect(page.getByText("Your account and everything in it is gone.")).toBeVisible();
+  const ev = await page.evaluate(() => ((window as unknown as { __ppEvents?: { event: string }[] }).__ppEvents ?? []).map((e) => e.event));
+  expect(ev).toContain("account_deleted");
   const after = await (await request.get(`${API}/me/transactions`, { headers: AUTH })).json();
   expect(after.transactions).toEqual([]);
   const ovr = await (await request.get(`${API}/me/overrides`, { headers: AUTH })).json();

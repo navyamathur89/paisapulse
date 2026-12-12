@@ -153,7 +153,11 @@ Status: ✅ done · ⏸ waiting on Navya · ⬜ not started
 - Account screen + privacy note. Tests: DELETE /me removes every row; guest flow writes
   nothing to the DB.
 
-### 7. PostHog, CI, deploy ⬜
+### 7. PostHog, CI, deploy 🟡 (code done; going live needs Navya's accounts)
+- Done: every PRD event via `web/src/lib/analytics.ts` (memory-only PostHog, no profiles,
+  checked by `web/e2e/analytics.spec.ts`), `.github/workflows/ci.yml`, `render.yaml`, README.
+- Left: Neon database, Google OAuth client, PostHog project, Render + Vercel set up by Navya;
+  then the live link in the README and Navya's real-statement check.
 - All PRD events from the frontend (`posthog-js`), no statement data.
 - GitHub Actions: pytest, `tsc --noEmit`, lint, Playwright demo-path E2E
   (Landing → sample data → Dashboard → fix a category → set a budget).

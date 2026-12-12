@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AppBar, Eyebrow, NoData, SUPPORT_EMAIL } from "@/components/ui";
 import { fmtDayYear, inr, isoToDate } from "@/lib/money";
 import { useData } from "@/lib/store";
+import { track } from "@/lib/analytics";
 
 function Tick() {
   return (
@@ -92,6 +93,7 @@ export default function CheckPage() {
         <button
           type="button"
           onClick={() => {
+            track("totals_confirmed");
             void confirm();
             router.push("/dashboard");
           }}
@@ -106,7 +108,10 @@ export default function CheckPage() {
           type="button"
           aria-expanded={help}
           aria-controls="wrong-help"
-          onClick={() => setHelp((h) => !h)}
+          onClick={() => {
+            if (!help) track("parse_reported_wrong", { source_app: s.source });
+            setHelp((h) => !h);
+          }}
           className="h-13 rounded-md border-[1.5px] border-ink bg-surface text-base font-semibold transition-colors duration-200 hover:bg-sunk"
         >
           Something looks wrong

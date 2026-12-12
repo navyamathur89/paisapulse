@@ -2,7 +2,14 @@
 
 **Upload your UPI statement and see where your money actually went this month.**
 
-**Live app:** https://paisapulse.streamlit.app (click *Try it with sample data* to explore without uploading anything)
+**Live app:** [LIVE WEB APP URL, added after the Vercel deploy] · Streamlit prototype: https://paisapulse.streamlit.app
+(click *Try with sample data* to explore without uploading anything)
+
+<p>
+  <img src="docs/screenshots/landing-375.png" alt="Landing page on a phone" width="220">
+  <img src="docs/screenshots/dashboard-375.png" alt="Dashboard with budget alerts on a phone" width="220">
+  <img src="docs/screenshots/fix-sheet-375.png" alt="Fixing a category" width="220">
+</p>
 
 ## The problem
 
@@ -40,7 +47,17 @@ What changed because of this:
 
 Full write-up: [docs/discovery-memo.md](docs/discovery-memo.md)
 
-## What v0 does
+## What the production app does
+
+- **Upload** Google Pay or PhonePe statement PDFs (or a CSV), password-protected ones too; read in memory, never stored
+- **Check your totals** against the statement header before trusting anything
+- **Dashboard**: total spent, payments, average per day, categories, small payments to people, top merchants, weekly trend, money in kept separate
+- **Fix a category** once and every payment to that name follows
+- **Budgets** with four states (on track, getting close, over, on pace to go over), shown with a bar, an icon and a label
+- **Guest mode by default**: nothing stored, no cookies. Optional **Google sign-in** keeps statements, fixes and budgets; **delete my account and all data** in one step
+- Built mobile-first; every animation respects reduced-motion settings
+
+## What v0 (the Streamlit prototype) does
 
 - Reads Google Pay and PhonePe statement PDFs, plus a CSV fallback for other apps
 - Checks itself: shows money out and money in so you can compare with the statement header (on a real 225-transaction Google Pay statement, both totals matched to the paisa)
@@ -67,8 +84,14 @@ Anonymous events go to PostHog, one random ID per browser session, with no perso
 | budget_alert_shown | A budget warning or over-budget alert appears | level, category |
 | category_fixed | User changes a category | from_category, to_category |
 | data_cleared | "Clear everything" clicked | |
+| totals_confirmed | "These match my statement" clicked (web app) | |
+| parse_reported_wrong | "Something looks wrong" clicked (web app) | source_app |
+| signed_in | Google sign-in completes (web app) | is_new_user |
+| account_deleted | Signed-in user deletes their account (web app) | |
 
-Funnel: app_opened → statement_uploaded → parse_completed (success) → insight_viewed → category_fixed or budget_set.
+Funnel: app_opened → statement_uploaded → parse_completed (success) → totals_confirmed → insight_viewed → category_fixed or budget_set.
+
+In the web app PostHog runs in memory only (no cookies or local storage), with no person profiles, autocapture or session recording.
 
 ## Metrics plan
 
@@ -79,28 +102,47 @@ Funnel: app_opened → statement_uploaded → parse_completed (success) → insi
 
 ## Run it locally
 
+Production app (API + web):
+
+~~~bash
+pip install -r requirements-dev.txt
+uvicorn api.main:app --reload --port 8000          # API on :8000 (guest mode needs no database)
+cd web && npm install && npm run dev               # web on :3000
+~~~
+
+Tests: `python -m pytest -q` (the account tests need a local Postgres, see `CLAUDE.md`) and
+`cd web && npm run e2e` (Playwright). CI runs all of them on every push.
+
+Configuration lives in environment variables; `.env.example` lists every one with empty values.
+
+Streamlit prototype:
+
 ~~~bash
 pip install -r requirements.txt
 streamlit run app.py
-pytest -q
 ~~~
 
 ## Project structure
 
 ~~~
-app.py                     Streamlit app (upload, dashboard, category fixes, demo mode)
+web/                       Next.js app (screens, guest memory, Google sign-in, analytics)
+api/                       FastAPI app (/parse, /categorize, /demo, signed-in /me endpoints)
+api/schema.sql             Postgres tables for signed-in users (no email or name stored)
+app.py                     Streamlit prototype (upload, dashboard, category fixes, demo mode)
 paisapulse/parsers.py      Google Pay / PhonePe / CSV parsers, duplicate-safe transaction hashes
 paisapulse/categorize.py   Category rules and per-merchant user overrides
 paisapulse/demo.py         Made-up transactions for demo mode
 paisapulse/analytics.py    Anonymous PostHog events (off unless POSTHOG_KEY is set)
 tests/test_parsers.py      Tests on synthetic statements (no real data in this repo)
+tests/test_api.py          API tests, incl. "nothing written to disk" (synthetic statements)
+tests/test_me.py           Account tests, incl. "delete removes every row" and "guests write nothing"
+docs/PRD.md                Product requirements for the production build
 ~~~
 
 ## Roadmap
 
 - Weekly summary email, then the A/B test above
 - SQL funnel and cohort analysis on the event data once real users arrive
-- Keep budgets between visits (today they last for the session only)
 - More statement formats (Paytm and BHIM were next most used)
 
 Built by Navya Mathur. Not financial advice.

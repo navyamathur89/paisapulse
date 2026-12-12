@@ -9,6 +9,7 @@ import { MotionConfig } from "motion/react";
 import { SessionProvider, signOut, useSession } from "next-auth/react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { account, categorizeTxns, FriendlyError } from "./api";
+import { track, trackOnce } from "./analytics";
 import type { FileResult, ParsedTxn, Summary, Txn } from "./types";
 
 export type Mode = "demo" | "guest" | "account";
@@ -84,7 +85,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     fetch("/api/signed-in", { cache: "no-store" })
       .then((r) => r.json())
-      .then((b) => setHasSession(!!b.signedIn))
+      .then((b) => {
+        setHasSession(!!b.signedIn);
+        trackOnce("app_opened", "app_opened", { signed_in: !!b.signedIn });
+      })
       .catch(() => setHasSession(false));
   }, []);
   return (
@@ -146,6 +150,7 @@ function DataStore({ token, onSignedOut, children }: { token: string | null; onS
       try {
         const hello = await account.hello(token);
         setIsNewUser(hello.is_new_user);
+        trackOnce("signed_in", "signed_in", { is_new_user: hello.is_new_user });
         const [o, b] = await Promise.all([account.overrides(token), account.budgets(token)]);
         setOverrides(o.overrides);
         setBudgets(b.budgets);
@@ -172,6 +177,8 @@ function DataStore({ token, onSignedOut, children }: { token: string | null; onS
 
   const fixCategory = useCallback<Store["fixCategory"]>(
     (merchant, category) => {
+      const from = data?.transactions.find((t) => t.merchant === merchant && t.direction === "debit")?.category ?? "unknown";
+      if (from !== category) track("category_fixed", { from_category: from, to_category: category });
       const next = { ...overrides, [merchant]: category };
       setOverrides(next);
       const hits = data?.transactions.filter((t) => t.merchant === merchant && t.direction === "debit").length ?? 0;
@@ -198,11 +205,18 @@ function DataStore({ token, onSignedOut, children }: { token: string | null; onS
     },
     [token],
   );
-  const setBudget = useCallback((category: string, limit: number) => persistBudgets({ ...budgets, [category]: limit }), [budgets, persistBudgets]);
+  const setBudget = useCallback(
+    (category: string, limit: number) => {
+      track("budget_set", { category });
+      persistBudgets({ ...budgets, [category]: limit });
+    },
+    [budgets, persistBudgets],
+  );
   const removeBudget = useCallback(
     (category: string) => {
       const next = { ...budgets };
       delete next[category];
+      track("budget_removed", { category });
       persistBudgets(next);
     },
     [budgets, persistBudgets],
@@ -225,6 +239,7 @@ function DataStore({ token, onSignedOut, children }: { token: string | null; onS
   const deleteAccount = useCallback(async () => {
     if (!token) return;
     await account.remove(token); // throws a FriendlyError the Account screen shows
+    track("account_deleted");
     await signOutAndClear();
   }, [token, signOutAndClear]);
 

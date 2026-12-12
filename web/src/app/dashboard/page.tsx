@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BottomNav, TopNav } from "@/components/nav";
 import { CountUp, DemoBanner, Eyebrow, NoData } from "@/components/ui";
 import {
@@ -20,6 +20,7 @@ import {
 } from "@/lib/insights";
 import { fmtDay, fmtMonth, fmtMonthShort, inr } from "@/lib/money";
 import { useData } from "@/lib/store";
+import { track, trackOnce } from "@/lib/analytics";
 import { BudgetAlert } from "@/components/budget";
 import { budgetStatuses, LEVEL_ORDER } from "@/lib/budgets";
 
@@ -200,6 +201,18 @@ export default function DashboardPage() {
   );
   const hasBudgets = Object.keys(budgets).length > 0;
 
+  const loadId = data?.loadId;
+  const ready = !!data?.confirmed;
+  const mode = data?.mode;
+  useEffect(() => {
+    if (!ready || !loadId || !mode) return;
+    trackOnce(`insight-${loadId}`, "insight_viewed", { mode: mode === "account" ? "signed-in" : mode, months: months.length });
+  }, [ready, loadId, mode, months.length]);
+  useEffect(() => {
+    if (!ready || !loadId) return;
+    for (const a of alerts) trackOnce(`alert-${loadId}-${month}-${a.category}`, "budget_alert_shown", { level: a.level, category: a.category });
+  }, [ready, loadId, month, alerts]);
+
   if (!data) {
     return (
       <div className="mx-auto flex max-w-prose flex-col gap-5 px-5 py-8">
@@ -234,7 +247,14 @@ export default function DashboardPage() {
             </Eyebrow>
             <h1 className="font-display text-4xl leading-none font-bold tracking-[-0.02em] md:text-[56px]">Here&apos;s where it went.</h1>
           </div>
-          <MonthSwitcher months={months} value={month} onChange={setPicked} />
+          <MonthSwitcher
+            months={months}
+            value={month}
+            onChange={(m) => {
+              if (m !== month) track("month_changed", { view: m === ALL ? "all" : "single_month" });
+              setPicked(m);
+            }}
+          />
         </div>
 
         {syncing && (

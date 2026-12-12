@@ -1,4 +1,4 @@
-import type { ApiError, ParseResult, ParsedTxn, Summary, Txn } from "./types";
+import type { ApiError, FileResult, ParseResult, ParsedTxn, Summary, Txn } from "./types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -11,11 +11,12 @@ export class FriendlyError extends Error {
     public code: string,
     message: string,
     public nextStep: string,
+    public files?: FileResult[],
   ) {
     super(message);
   }
-  static from(e: ApiError) {
-    return new FriendlyError(e.code, e.message, e.next_step);
+  static from(e: ApiError, files?: FileResult[]) {
+    return new FriendlyError(e.code, e.message, e.next_step, files);
   }
 }
 
@@ -34,7 +35,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   }
   const body = await res.json().catch(() => null);
   if (!res.ok) {
-    if (body?.error) throw FriendlyError.from(body.error);
+    if (body?.error) throw FriendlyError.from(body.error, body.files);
     if (res.status === 400 && path === "/parse")
       throw new FriendlyError("too_many_files", `You can upload up to ${MAX_FILES} files at once.`, "Pick fewer files and try again.");
     throw new FriendlyError("server", "Something went wrong on our side.", "Try again in a minute.");

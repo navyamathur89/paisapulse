@@ -6,6 +6,13 @@ import { Lock } from "@/components/icons";
 import { AppBar, ErrorCard, Eyebrow } from "@/components/ui";
 import { categorizeTxns, FriendlyError, MAX_FILE_BYTES, MAX_FILES, parseFiles } from "@/lib/api";
 import { useData } from "@/lib/store";
+import { bucket, track } from "@/lib/analytics";
+import type { FileResult } from "@/lib/types";
+
+function trackFiles(files: FileResult[]) {
+  for (const f of files)
+    track("parse_completed", { status: f.status, source_app: f.source_app ?? "unknown", txn_count: f.txn_count_bucket, duration_ms: f.duration_ms });
+}
 
 const GUIDES = {
   gpay: [
@@ -108,14 +115,18 @@ export default function UploadPage() {
     if (!files.length || busy) return;
     setBusy(true);
     setError(null);
+    track("statement_uploaded", { files: files.length, has_csv: files.some((f) => /\.csv$/i.test(f.name)) });
     try {
       const parsed = await parseFiles(files, password);
+      trackFiles(parsed.files);
       const transactions = await categorizeTxns(parsed.transactions, overrides);
       load({ mode: "guest", transactions, summary: parsed.summary, files: parsed.files });
       setFiles([]);
       setPassword("");
       router.push("/check");
     } catch (err) {
+      if (err instanceof FriendlyError && err.files) trackFiles(err.files);
+      else track("parse_completed", { status: "error", source_app: "unknown", txn_count: bucket(0), duration_ms: 0 });
       setError(err instanceof FriendlyError ? err : new FriendlyError("unknown", "Something went wrong reading that file.", "Try again, or download a fresh copy."));
     } finally {
       setBusy(false);

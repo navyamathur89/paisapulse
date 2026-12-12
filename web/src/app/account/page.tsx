@@ -7,6 +7,7 @@ import { PrivacyNote } from "@/components/privacy";
 import { DemoBanner, ErrorCard, Eyebrow } from "@/components/ui";
 import { FriendlyError } from "@/lib/api";
 import { useData } from "@/lib/store";
+import { track } from "@/lib/analytics";
 
 function GoogleMark() {
   return (
@@ -64,6 +65,7 @@ function GuestCard() {
         disabled={!hasAnything}
         onClick={() => {
           clear();
+          track("data_cleared");
           setCleared(true);
         }}
         className="h-12 rounded-md font-semibold underline underline-offset-4 disabled:text-ink-2 disabled:no-underline"

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { AppBar, ErrorCard } from "@/components/ui";
 import { FriendlyError, loadDemo } from "@/lib/api";
 import { useData } from "@/lib/store";
+import { track } from "@/lib/analytics";
 
 /** Loads made-up data, then goes straight to the dashboard (skips upload and check). */
 export default function DemoPage() {
@@ -19,6 +20,7 @@ export default function DemoPage() {
       .then((d) => {
         if (!live) return;
         load({ mode: "demo", transactions: d.transactions, summary: d.summary, files: [] });
+        track("demo_loaded");
         router.replace("/dashboard");
       })
       .catch((e) => live && setError(e instanceof FriendlyError ? e : new FriendlyError("unknown", "The sample data didn't load.", "Try again in a moment.")));
