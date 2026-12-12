@@ -1,0 +1,9 @@
+# API runtime (Render). The paisapulse/ package is imported from the repo root.
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+pdfplumber>=0.11
+pandas>=2.2
+psycopg[binary]>=3.2
+google-auth>=2.30
+requests>=2.31
