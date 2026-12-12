@@ -153,15 +153,15 @@ Status: ✅ done · ⏸ waiting on Navya · ⬜ not started
 - Account screen + privacy note. Tests: DELETE /me removes every row; guest flow writes
   nothing to the DB.
 
-### 7. PostHog, CI, deploy 🟡 (code done; going live needs Navya's accounts)
-- Done: every PRD event via `web/src/lib/analytics.ts` (memory-only PostHog, no profiles,
-  checked by `web/e2e/analytics.spec.ts`), `.github/workflows/ci.yml`, `render.yaml`, README.
-- Left: Neon database, Google OAuth client, PostHog project, Render + Vercel set up by Navya;
-  then the live link in the README and Navya's real-statement check.
-- All PRD events from the frontend (`posthog-js`), no statement data.
-- GitHub Actions: pytest, `tsc --noEmit`, lint, Playwright demo-path E2E
-  (Landing → sample data → Dashboard → fix a category → set a budget).
-- Vercel (`web/`), Render (`api/`). README: live link, screenshots, run locally.
+### 7. PostHog, CI, deploy ✅
+- Live: web https://paisapulse-gray.vercel.app (Vercel, `web/`), API
+  https://paisapulse-api-ys0p.onrender.com (Render, `render.yaml`; the plain `paisapulse-api`
+  name was taken, hence the suffix), database Neon project `flat-lab-65750614`, branch
+  `production` (Postgres 18, Singapore). Both deploy from `main`.
+- Every PRD event via `web/src/lib/analytics.ts` (memory-only PostHog, US cloud), CI in
+  `.github/workflows/ci.yml` (Ubuntu 24.04, Postgres 18).
+- Left for Navya: her real 225-payment statement on the live site (₹36,910.23 out,
+  ₹41,772.20 in) and one click-through to see every event in PostHog.
 
 ## Run it locally
 
