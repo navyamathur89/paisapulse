@@ -112,3 +112,8 @@ def test_demo():
     d = categorize(demo_transactions())
     assert len(d) > 100 and d.txn_hash.is_unique
     assert "Food delivery" in set(d.category)
+
+
+def test_bucket():
+    from paisapulse.analytics import bucket
+    assert [bucket(n) for n in (0, 5, 225, 600)] == ["0", "1-25", "101-250", "500+"]
