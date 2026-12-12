@@ -9,7 +9,7 @@ on:
 jobs:
   api:
     name: API tests (pytest)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: newer images broke the browser install
     services:
       postgres:
         image: postgres:18
@@ -31,7 +31,7 @@ jobs:
 
   web:
     name: Web lint, type check, build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: newer images broke the browser install
     defaults:
       run:
         working-directory: web
@@ -49,7 +49,7 @@ jobs:
 
   e2e:
     name: End-to-end (Playwright)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: newer images broke the browser install
     needs: [api, web]
     services:
       postgres:
