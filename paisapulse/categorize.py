@@ -11,21 +11,33 @@ CATEGORIES = [
     "Food & dining",
     "Cabs & travel",
     "Shopping",
+    "Entertainment",
     "Subscriptions",
     "Bills & recharges",
     "Transfers to people",
+    "Small payments to people",
     "Other",
 ]
 MONEY_IN = "Money in"
 
+# Payments of this size or less to a person's name are usually autos, chai or street food,
+# not money sent to friends. Interviewees said bare names make their history hard to read.
+SMALL_P2P_LIMIT = 150
+
+# Checked in this order, so "Swiggy Instamart" is quick commerce before "Swiggy" is food delivery.
+# Some merchants appear under their company name (Bundl = Swiggy, Roppen = Rapido, Hardcastle = McDonald's).
 RULES: dict[str, list[str]] = {
-    "Food delivery": ["swiggy", "zomato", "eatsure", "box8", "faasos", "behrouz", "ovenstory", "magicpin"],
     "Quick commerce": ["blinkit", "zepto", "instamart", "bigbasket", "bbnow", "dunzo", "flipkart minutes", "swish"],
-    "Food & dining": ["cafe", "canteen", "restaurant", "dominos", "domino", "mcdonald", "kfc", "starbucks",
-                      "chaayos", "chai", "burger", "pizza", "subway", "haldiram", "bakery", "dhaba", "food"],
-    "Cabs & travel": ["uber", "ola", "rapido", "namma yatri", "blusmart", "auto", "metro", "irctc", "redbus"],
+    "Food delivery": ["swiggy", "bundl technologies", "zomato", "eatsure", "box8", "faasos", "behrouz",
+                      "ovenstory", "magicpin"],
+    "Food & dining": ["cafe", "canteen", "restaurant", "dominos", "domino", "mcdonald", "mc donald", "hardcastle",
+                      "kfc", "popeyes", "starbucks", "chaayos", "chai", "tea", "coffee", "burger", "pizza", "subway",
+                      "haldiram", "bakery", "theobroma", "dhaba", "food", "momos", "vendiman", "kitchen"],
+    "Cabs & travel": ["uber", "ola", "rapido", "roppen", "namma yatri", "blusmart", "auto", "metro", "irctc",
+                      "redbus"],
     "Shopping": ["amazon", "flipkart", "myntra", "meesho", "ajio", "nykaa", "decathlon", "dmart", "reliance",
-                 "croma", "tata cliq", "lenskart"],
+                 "croma", "tata cliq", "lenskart", "westside", "zara", "h&m"],
+    "Entertainment": ["pvr", "inox", "bookmyshow", "district", "cinepolis", "steam", "playstation"],
     "Subscriptions": ["netflix", "spotify", "hotstar", "jiocinema", "prime video", "youtube", "apple",
                       "google play", "chatgpt", "openai", "linkedin", "notion", "canva"],
     "Bills & recharges": ["airtel", "jio", "vodafone", " vi ", "recharge", "electricity", "bescom", "mahavitaran",
@@ -45,7 +57,7 @@ _RULE_RES = {
 }
 
 
-def rule_category(payee: str, narration: str = "") -> str:
+def rule_category(payee: str, narration: str = "", amount: float | None = None) -> str:
     text = f"{payee} {narration}"
     for cat, rx in _RULE_RES.items():
         if rx.search(text):
@@ -53,6 +65,8 @@ def rule_category(payee: str, narration: str = "") -> str:
     # Looks like a person's name: 1 to 4 alphabetic words and no business words.
     words = payee.split()
     if 1 <= len(words) <= 4 and all(w.replace(".", "").isalpha() for w in words) and not _BUSINESS_HINTS.search(payee):
+        if amount is not None and amount <= SMALL_P2P_LIMIT:
+            return "Small payments to people"
         return "Transfers to people"
     return "Other"
 
@@ -76,7 +90,7 @@ def categorize(df: pd.DataFrame, overrides: dict[str, str] | None = None) -> pd.
             cats.append(overrides[r.merchant])
             sources.append("user")
         else:
-            cats.append(rule_category(r.payee, r.narration))
+            cats.append(rule_category(r.payee, r.narration, r.amount))
             sources.append("rule")
     df["category"] = cats
     df["category_source"] = sources
