@@ -48,9 +48,29 @@ Full write-up: [docs/discovery-memo.md](docs/discovery-memo.md)
 - Dashboard: total spent, payments, average per day, category split, top merchants, weekly trend, month picker
 - **Fix a category** once and it's remembered for every payment to that merchant
 - Duplicate-safe: uploading overlapping statements doesn't double count (hash per transaction)
+- **Budget alerts** (the second most wanted feature, 49%): set a monthly limit per category; the app warns at 80%, when you go over, and when a part-month statement is on pace to go over
 - **Privacy:** the file is read in memory and never saved; nothing is stored after you close the tab
 
-## Metrics plan (v1)
+## Event tracking
+
+Anonymous events go to PostHog, one random ID per browser session, with no person profiles. Events never include amounts, merchant names or dates; transaction counts are bucketed (for example 101-250).
+
+| Event | When | Properties |
+| --- | --- | --- |
+| app_opened | First load in a session | |
+| demo_loaded | Sample data loaded | |
+| statement_uploaded | "Read my statement" clicked | files, csv |
+| parse_completed | Each file finishes parsing | status, source_app, txn_count (bucket), duration_ms |
+| insight_viewed | Dashboard shown for a new dataset | mode (demo or upload), months |
+| month_changed | Month picker changed | view |
+| budget_set / budget_removed | Budget saved or cleared | category |
+| budget_alert_shown | A budget warning or over-budget alert appears | level, category |
+| category_fixed | User changes a category | from_category, to_category |
+| data_cleared | "Clear everything" clicked | |
+
+Funnel: app_opened → statement_uploaded → parse_completed (success) → insight_viewed → category_fixed or budget_set.
+
+## Metrics plan
 
 - **North Star:** Weekly Engaged Spenders, users who view their insights and take at least one action (fix a category, set a budget) in a week
 - **Funnel:** landing → upload → parse success → insight viewed → action taken
@@ -72,14 +92,15 @@ app.py                     Streamlit app (upload, dashboard, category fixes, dem
 paisapulse/parsers.py      Google Pay / PhonePe / CSV parsers, duplicate-safe transaction hashes
 paisapulse/categorize.py   Category rules and per-merchant user overrides
 paisapulse/demo.py         Made-up transactions for demo mode
+paisapulse/analytics.py    Anonymous PostHog events (off unless POSTHOG_KEY is set)
 tests/test_parsers.py      Tests on synthetic statements (no real data in this repo)
 ~~~
 
 ## Roadmap
 
-- Budget alerts per category (49% asked for this)
 - Weekly summary email, then the A/B test above
-- Event tracking (PostHog) and SQL funnel and cohort analysis
+- SQL funnel and cohort analysis on the event data once real users arrive
+- Keep budgets between visits (today they last for the session only)
 - More statement formats (Paytm and BHIM were next most used)
 
 Built by Navya Mathur. Not financial advice.
