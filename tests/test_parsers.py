@@ -19,6 +19,27 @@ Nov 28, 2026 Paid to Rapido DEBIT ₹62
 Page 1 of 1
 """
 
+# Layout of a real Google Pay statement as pdfplumber reads it (names and IDs made up).
+GPAY_REAL = """Transaction statement
+Transaction statement period Sent Received
+01 September 2026 - 30 November 2026 ₹1,036.25 ₹500
+Date & time Transaction details Amount
+01 Sep, 2026 Received from Test Friend ₹500
+03:46 PM UPI Transaction ID: 111111111111
+Paid to HDFC Bank 0000
+06 Sep, 2026 Paid to SWIGGY INSTAMART PRIVATE LIMITED ₹159
+03:38 PM UPI Transaction ID: 222222222222
+Paid by HDFC Bank 0000
+07 Sep, 2026 Paid to Bundl Technologies pvt Ltd ₹840.25
+06:05 PM UPI Transaction ID: 333333333333
+Paid by HDFC Bank 0000
+Page 1 of 2
+Date & time Transaction details Amount
+08 Sep, 2026 Paid to Ramesh Yadav ₹37
+01:07 PM UPI Transaction ID: 444444444444
+Paid by HDFC Bank 0000
+"""
+
 GPAY = """Transaction statement
 Date & time Transaction details Amount
 01 Nov, 2026 Paid to Blinkit ₹318
@@ -48,6 +69,15 @@ def test_gpay():
     assert src == "Google Pay"
 
 
+def test_gpay_real_layout():
+    rows, src = parse_text(GPAY_REAL)
+    assert src == "Google Pay" and len(rows) == 4
+    assert sum(r["amount"] for r in rows if r["direction"] == "debit") == 1036.25  # matches the header's Sent
+    assert rows[0]["direction"] == "credit" and rows[3]["time"] == "01:07 PM"
+    cats = list(categorize(to_dataframe(rows)).category)
+    assert cats == ["Money in", "Quick commerce", "Food delivery", "Small payments to people"]
+
+
 def test_dedupe_hashes():
     df = to_dataframe(parse_phonepe_text(PHONEPE))
     assert df.txn_hash.is_unique  # two Rapido rides on different days stay separate
@@ -64,6 +94,10 @@ def test_rules():
     assert rule_category("Coca Cola Store") != "Cabs & travel"  # 'ola' must not match inside 'Cola'
     assert rule_category("Spotify India") == "Subscriptions"
     assert rule_category("Rahul Sharma") == "Transfers to people"
+    assert rule_category("Rahul Sharma", amount=40) == "Small payments to people"
+    assert rule_category("MC DONALDS") == "Food & dining"
+    assert rule_category("SWIGGY INSTAMART") == "Quick commerce"
+    assert rule_category("ROPPEN TRANSPORTATION SERVICES PRIVATE LIMITED") == "Cabs & travel"
     assert rule_category("Shree Ganesh General Stores") == "Other"
 
 
