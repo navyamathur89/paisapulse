@@ -2,8 +2,7 @@
 
 **Upload your UPI statement and see where your money actually went this month.**
 
-**Live app:** https://paisapulse-gray.vercel.app · Streamlit prototype: https://paisapulse.streamlit.app
-(click *Try with sample data* to explore without uploading anything)
+**Live app:** https://paisapulse-gray.vercel.app 
 
 <p>
   <img src="docs/screenshots/landing-375.png" alt="Landing page on a phone" width="220">
