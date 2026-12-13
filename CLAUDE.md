@@ -1,6 +1,6 @@
 # CLAUDE.md — PaisaPulse production build
 
-You're turning the Streamlit prototype into a production web app. The full spec is
+You're working on the PaisaPulse web app (live at https://paisapulse-gray.vercel.app). The full spec is
 [`docs/PRD.md`](docs/PRD.md). Read it before any work. Its Brand foundation, Privacy and
 security rules and Definition of done are hard requirements. If something in the PRD is
 unclear or conflicts with the design references, ask Navya instead of guessing.
@@ -9,8 +9,7 @@ unclear or conflicts with the design references, ask Navya instead of guessing.
 
 | Path | What it is | Rule |
 | --- | --- | --- |
-| `paisapulse/` | Parsers, categories, demo data, analytics (tested on a real statement) | Don't change unless a test proves a bug |
-| `app.py` | Streamlit prototype, live at paisapulse.streamlit.app | Keep as is, keep it running |
+| `paisapulse/` | Parsers, categories, demo data (tested on a real statement) | Don't change unless a test proves a bug |
 | `tests/` | 8 parser tests + new API tests | All must pass on every commit |
 | `api/` | FastAPI app (to build), imports from `paisapulse/` | |
 | `web/` | Next.js App Router + TypeScript + Tailwind (to build) | Use only tokens from the shared tokens file |
@@ -87,7 +86,7 @@ Help and "Something looks wrong" point to **navyamathur89@gmail.com** (Navya's c
 
 ## Analytics
 
-Event names and properties exactly as in the PRD table (same as the prototype). One random ID
+Event names and properties exactly as in the PRD table. One random ID
 per browser session for guests, `$process_person_profile: false`, key from env vars only.
 
 ## Working rules
@@ -167,7 +166,7 @@ Status: ✅ done · ⏸ waiting on Navya · ⬜ not started
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q                      # 58 tests: 8 parser, 38 API, 12 accounts (needs a Postgres, below)
+python -m pytest -q                      # 59 tests: 7 parser, 40 API, 12 accounts (needs a Postgres, below)
 cd web && npm run e2e                    # Playwright builds the app, starts both servers, runs demo + account paths
 ```
 
@@ -197,13 +196,13 @@ unsure of (Cache Components and Partial Prefetching are on; routes stay mounted 
   `tests/test_api.py::test_parse_writes_nothing_to_disk` fails if this is undone (checked).
 - Max 5 files per upload, 10 MB each. Errors come back as `{code, message, next_step}` in
   the brand voice; a Paytm statement gets its own message.
-- The API keeps its own copy of the analytics buckets (`api/buckets.py`) with a parity test
-  against `paisapulse.analytics.bucket()`, so Streamlit stays out of the API build.
+- Analytics count buckets live in `api/buckets.py` and `web/src/lib/analytics.ts`; a test checks
+  every boundary.
 - Guest data lives in a React context (`web/src/lib/store.tsx`), never in web storage or
   cookies; the e2e test asserts both are empty. Fixes update every payment to that merchant
   in place and are sent with every later /categorize call.
 - Dashboard numbers come from pure functions in `web/src/lib/insights.ts` and budget states
-  from `web/src/lib/budgets.ts`, using the prototype's rules (average per day over the days
+  from `web/src/lib/budgets.ts`, using the PRD's rules (average per day over the days
   the view covers; pace = spend so far / last day x days in month).
 - Charts are plain token-styled bars, not Recharts/Visx: two simple bar charts didn't justify
   a chart library, and these animate and read as text for screen readers. Easy to swap.
@@ -227,9 +226,8 @@ unsure of (Cache Components and Partial Prefetching are on; routes stay mounted 
 - Tested: /parse, /categorize and /demo write nothing to the database; DELETE /me removes
   every row for that user and nobody else's.
 
-## Open questions for Navya
+## The Streamlit prototype
 
-1. **`analytics.bucket()` imports Streamlit.** `paisapulse/analytics.py` imports `streamlit`
-   at the top, so using it from the API pulls Streamlit into the Render build. Proposal: the
-   API returns the bucket label using a copy of the thresholds, plus a test that asserts the
-   copy matches `analytics.bucket()` for every boundary. `paisapulse/` stays unchanged.
+The first prototype (Streamlit) was removed from `main` on 13 Dec 2026 and is kept, frozen, on
+the `streamlit-prototype` branch, which paisapulse.streamlit.app runs from. Don't change that
+branch; `main` is the web app only.

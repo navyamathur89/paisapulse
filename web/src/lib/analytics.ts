@@ -1,5 +1,5 @@
 /**
- * Anonymous product analytics (PostHog), same event names as the Streamlit prototype.
+ * Anonymous product analytics (PostHog), event names and properties as in the PRD's event table.
  *
  * Privacy rules this file enforces:
  * - Off unless NEXT_PUBLIC_POSTHOG_KEY is set.
@@ -82,7 +82,7 @@ export function trackOnce(key: string, event: EventName, props: Props = {}): voi
   track(event, props);
 }
 
-/** Same buckets as paisapulse.analytics.bucket() and api/buckets.py. */
+/** Same buckets as api/buckets.py (checked by tests/test_api.py). */
 export function bucket(n: number): string {
   for (const [limit, label] of [
     [0, "0"],

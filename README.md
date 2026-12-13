@@ -46,62 +46,48 @@ What changed because of this:
 
 Full write-up: [docs/discovery-memo.md](docs/discovery-memo.md)
 
-## What the production app does
+## What the app does
 
-- **Upload** Google Pay or PhonePe statement PDFs (or a CSV), password-protected ones too; read in memory, never stored
+- **Upload** Google Pay or PhonePe statement PDFs (or a CSV), password-protected ones too; read in memory, never stored. Overlapping statements are merged without double counting
 - **Check your totals** against the statement header before trusting anything
 - **Dashboard**: total spent, payments, average per day, categories, small payments to people, top merchants, weekly trend, money in kept separate
+- **Rule-based categories**: food delivery, quick commerce, food & dining, cabs & travel, shopping, entertainment, subscriptions, bills & recharges, transfers to people, small payments to people, other
 - **Fix a category** once and every payment to that name follows
 - **Budgets** with four states (on track, getting close, over, on pace to go over), shown with a bar, an icon and a label
 - **Guest mode by default**: nothing stored, no cookies. Optional **Google sign-in** keeps statements, fixes and budgets; **delete my account and all data** in one step
 - Built mobile-first; every animation respects reduced-motion settings
 
-## What v0 (the Streamlit prototype) does
-
-- Reads Google Pay and PhonePe statement PDFs, plus a CSV fallback for other apps
-- Checks itself: shows money out and money in so you can compare with the statement header (on a real 225-transaction Google Pay statement, both totals matched to the paisa)
-- Rule-based categories: food delivery, quick commerce, food & dining, cabs & travel, shopping, entertainment, subscriptions, bills, transfers and small payments to people
-- Dashboard: total spent, payments, average per day, category split, top merchants, weekly trend, month picker
-- **Fix a category** once and it's remembered for every payment to that merchant
-- Duplicate-safe: uploading overlapping statements doesn't double count (hash per transaction)
-- **Budget alerts** (the second most wanted feature, 49%): set a monthly limit per category; the app warns at 80%, when you go over, and when a part-month statement is on pace to go over
-- **Privacy:** the file is read in memory and never saved; nothing is stored after you close the tab
-
 ## Event tracking
 
-Anonymous events go to PostHog, one random ID per browser session, with no person profiles. Events never include amounts, merchant names or dates; transaction counts are bucketed (for example 101-250).
+Anonymous events go to PostHog. It runs in browser memory only (no cookies or local storage), with one random ID per tab, no person profiles, autocapture or session recording. Events never include amounts, merchant names or dates; transaction counts are bucketed (for example 101-250).
 
 | Event | When | Properties |
 | --- | --- | --- |
-| app_opened | First load in a session | |
+| app_opened | First load in a tab | signed_in |
 | demo_loaded | Sample data loaded | |
-| statement_uploaded | "Read my statement" clicked | files, csv |
+| statement_uploaded | "Read my statement" clicked | files, has_csv |
 | parse_completed | Each file finishes parsing | status, source_app, txn_count (bucket), duration_ms |
-| insight_viewed | Dashboard shown for a new dataset | mode (demo or upload), months |
-| month_changed | Month picker changed | view |
-| budget_set / budget_removed | Budget saved or cleared | category |
-| budget_alert_shown | A budget warning or over-budget alert appears | level, category |
-| category_fixed | User changes a category | from_category, to_category |
-| data_cleared | "Clear everything" clicked | |
-| totals_confirmed | "These match my statement" clicked (web app) | |
-| parse_reported_wrong | "Something looks wrong" clicked (web app) | source_app |
-| signed_in | Google sign-in completes (web app) | is_new_user |
-| account_deleted | Signed-in user deletes their account (web app) | |
+| totals_confirmed | "These match my statement" clicked | |
+| parse_reported_wrong | "Something looks wrong" clicked | source_app |
+| insight_viewed | Dashboard shown for a new dataset | mode (demo, guest or signed-in), months |
+| month_changed | Month switcher used | view |
+| category_fixed | A category changed | from_category, to_category |
+| budget_set / budget_removed | Budget saved or removed | category |
+| budget_alert_shown | A getting-close, over-budget or on-pace alert appears | level, category |
+| signed_in | Google sign-in completes | is_new_user |
+| data_cleared | "Clear everything now" clicked | |
+| account_deleted | Signed-in user deletes their account | |
 
 Funnel: app_opened → statement_uploaded → parse_completed (success) → totals_confirmed → insight_viewed → category_fixed or budget_set.
-
-In the web app PostHog runs in memory only (no cookies or local storage), with no person profiles, autocapture or session recording.
 
 ## Metrics plan
 
 - **North Star:** Weekly Engaged Spenders, users who view their insights and take at least one action (fix a category, set a budget) in a week
-- **Funnel:** landing → upload → parse success → insight viewed → action taken
+- **Funnel:** landing → upload → parse success → totals confirmed → insight viewed → action taken
 - **Guardrails:** parse failure rate, category fix rate (a proxy for categorisation errors), time to process an upload
 - **First experiment:** weekly summary with loss framing ("₹640 more on food delivery than last week") vs a neutral summary, measured on 7-day return rate
 
 ## Run it locally
-
-Production app (API + web):
 
 ~~~bash
 pip install -r requirements-dev.txt
@@ -114,28 +100,31 @@ Tests: `python -m pytest -q` (the account tests need a local Postgres, see `CLAU
 
 Configuration lives in environment variables; `.env.example` lists every one with empty values.
 
-Streamlit prototype:
+## Hosting
 
-~~~bash
-pip install -r requirements.txt
-streamlit run app.py
-~~~
+| Part | Where |
+| --- | --- |
+| Web app | Vercel, root directory `web/`, deploys from `main` |
+| API | Render, from `render.yaml`, deploys from `main` |
+| Database | Neon Postgres (signed-in users only) |
+| Analytics | PostHog |
+| Checks | GitHub Actions on every push (`.github/workflows/ci.yml`) |
 
 ## Project structure
 
 ~~~
-web/                       Next.js app (screens, guest memory, Google sign-in, analytics)
-api/                       FastAPI app (/parse, /categorize, /demo, signed-in /me endpoints)
+web/                       Next.js app: screens, guest memory, Google sign-in, analytics
+web/src/styles/tokens.css  Design tokens (colour, type, spacing, motion)
+web/e2e/                   Playwright end-to-end tests
+api/                       FastAPI app: /parse, /categorize, /demo and signed-in /me endpoints
 api/schema.sql             Postgres tables for signed-in users (no email or name stored)
-app.py                     Streamlit prototype (upload, dashboard, category fixes, demo mode)
 paisapulse/parsers.py      Google Pay / PhonePe / CSV parsers, duplicate-safe transaction hashes
 paisapulse/categorize.py   Category rules and per-merchant user overrides
 paisapulse/demo.py         Made-up transactions for demo mode
-paisapulse/analytics.py    Anonymous PostHog events (off unless POSTHOG_KEY is set)
-tests/test_parsers.py      Tests on synthetic statements (no real data in this repo)
-tests/test_api.py          API tests, incl. "nothing written to disk" (synthetic statements)
-tests/test_me.py           Account tests, incl. "delete removes every row" and "guests write nothing"
-docs/PRD.md                Product requirements for the production build
+tests/                     API, parser and account tests on synthetic statements (no real data)
+docs/PRD.md                Product requirements
+docs/discovery-memo.md     The research behind the product
+render.yaml                Render setup for the API
 ~~~
 
 ## Roadmap
@@ -143,5 +132,7 @@ docs/PRD.md                Product requirements for the production build
 - Weekly summary email, then the A/B test above
 - SQL funnel and cohort analysis on the event data once real users arrive
 - More statement formats (Paytm and BHIM were next most used)
+
+The first Streamlit prototype is kept on the [`streamlit-prototype`](https://github.com/navyamathur89/paisapulse/tree/streamlit-prototype) branch.
 
 Built by Navya Mathur. Not financial advice.

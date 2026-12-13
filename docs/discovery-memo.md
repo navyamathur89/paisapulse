@@ -2,6 +2,8 @@
 
 **Navya Mathur · December 2026 · Draft v1**
 
+> Dated record of the discovery behind PaisaPulse. "v0" below is the first Streamlit prototype (kept on the `streamlit-prototype` branch); the research led to the current web app, live at https://paisapulse-gray.vercel.app.
+
 ## Decision
 
 Build v0 as a Google Pay statement reader that shows where money went by category, with "small payments to people" split out, a demo mode, and no stored data. Next, add budget alerts. Drop multi-app consolidation from the near-term plan.

@@ -1,5 +1,5 @@
 /**
- * Budget states, same rules as the prototype:
+ * Budget states, as the PRD defines them (F5):
  * on track (< 80%), getting close (80–99%), over (100%+), and on pace to go over (the data
  * stops before the month ends and spending so far, projected to month end, is above the limit).
  */

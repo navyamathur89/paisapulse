@@ -255,10 +255,13 @@ def test_demo():
     assert {t["category"] for t in body["transactions"]} >= {"Food delivery", "Money in"}
 
 
-@pytest.mark.parametrize("n", [0, 1, 25, 26, 100, 101, 250, 251, 500, 501, 10_000])
-def test_bucket_matches_prototype(n):
-    from paisapulse.analytics import bucket as prototype_bucket
-    assert bucket(n) == prototype_bucket(n)
+@pytest.mark.parametrize("n,label", [
+    (0, "0"), (1, "1-25"), (5, "1-25"), (25, "1-25"), (26, "26-100"), (100, "26-100"), (101, "101-250"),
+    (225, "101-250"), (250, "101-250"), (251, "251-500"), (500, "251-500"), (501, "500+"), (10_000, "500+"),
+])
+def test_bucket_boundaries(n, label):
+    # Same thresholds as web/src/lib/analytics.ts bucket(); keep the two in step.
+    assert bucket(n) == label
 
 
 def test_cors_allows_only_the_frontend():

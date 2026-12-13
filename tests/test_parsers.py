@@ -114,6 +114,3 @@ def test_demo():
     assert "Food delivery" in set(d.category)
 
 
-def test_bucket():
-    from paisapulse.analytics import bucket
-    assert [bucket(n) for n in (0, 5, 225, 600)] == ["0", "1-25", "101-250", "500+"]

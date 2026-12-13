@@ -1,6 +1,6 @@
 /**
  * Everything the dashboard shows, computed in the browser from categorised transactions.
- * Pure functions, so the numbers are easy to test. Same rules as the Streamlit prototype:
+ * Pure functions, so the numbers are easy to test. The rules:
  * money in is never spending, average per day divides by the days the view covers, and
  * weeks run Monday to Sunday.
  */
